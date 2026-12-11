@@ -1,6 +1,6 @@
 {
   "name": "data-tools",
-  "version": "1.9.15",
+  "version": "1.9.16",
   "description": "Structured data manipulation with jq, yq, dasel, qsv, and mlr for JSON, JSONL, YAML, TOML, XML, and CSV processing",
   "author": {
     "name": "Lufox Digital GmbH",
