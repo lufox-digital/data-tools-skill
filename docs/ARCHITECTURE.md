@@ -57,7 +57,7 @@ Detailed pattern libraries for each tool:
 ### Repository tooling
 
 - `scripts/test_pre_bash_structured_warn.py` — behavioural tests for the hook: it feeds each case to the script as a subprocess and compares the verdict. The Skill Tests workflow (`.github/workflows/tests.yml`) runs it.
-- `Build/Scripts/check-plugin-version.sh` — fails when the version in `.claude-plugin/plugin.json` differs from `metadata.version` in `SKILL.md`. `Build/hooks/pre-push` runs it; `.envrc` points `core.hooksPath` at `Build/hooks` for direnv users.
+- `.pre-commit-config.yaml` — local hooks; its `check-version-parity` hook fails when the version in `.claude-plugin/plugin.json` differs from `metadata.version` in `SKILL.md`. `.envrc` installs the hooks for direnv users.
 - `scripts/verify-harness.sh` — checks AGENTS.md and the docs layout for agent-harness consistency.
 - `.github/workflows/` — CI: skill validation, eval validation, the hook tests, security scans, harness verification, template drift, labelling, release and dependency auto-merge. All files except `tests.yml` are managed by the central skill template in `netresearch/.github`.
 

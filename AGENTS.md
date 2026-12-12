@@ -18,7 +18,6 @@
 │       ├── mlr-cookbook.md              # Miller (JSONL, DSL, stats, joins)
 │       └── enforcement-hook.md          # What the PreToolUse gate denies, warns about, lets through
 ├── .github/workflows/                  # CI: lint, tests, eval-validate, security, harness-verify, template drift, release
-├── Build/                              # check-plugin-version.sh and the pre-push hook
 ├── composer.json                       # PHP package metadata
 ├── docs/                               # Architecture and planning docs
 │   ├── ARCHITECTURE.md
