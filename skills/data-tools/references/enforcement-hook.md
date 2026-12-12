@@ -157,13 +157,13 @@ Each of these was a false positive first, then a rule:
 Feed the hook the payload it receives, rather than trusting that it works:
 
 ```bash
-H="$CLAUDE_PLUGIN_ROOT/scripts/pre_bash_structured_warn.py"   # or the plugin cache path
-echo '{"tool_name":"Bash","tool_input":{"command":"grep -oE \"\\\"a\\\": .\" f.json"}}' | uv run "$H"  # deny
-echo '{"tool_name":"Bash","tool_input":{"command":"grep -c TODO ci.yaml"}}'             | uv run "$H"  # warn
-echo '{"tool_name":"Bash","tool_input":{"command":"jq -r .name package.json"}}'         | uv run "$H"  # silent
+# ${CLAUDE_PLUGIN_ROOT} is the plugin's directory; in a checkout of this repository set it first: CLAUDE_PLUGIN_ROOT="$PWD"
+PY=$(env -u VIRTUAL_ENV -u CONDA_PREFIX uv python find --system --directory "${CLAUDE_PLUGIN_ROOT}" ">=3.11") && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --python "$PY" "${CLAUDE_PLUGIN_ROOT}/scripts/pre_bash_structured_warn.py" <<<'{"tool_name":"Bash","tool_input":{"command":"grep -oE \"\\\"a\\\": .\" f.json"}}'  # deny
+PY=$(env -u VIRTUAL_ENV -u CONDA_PREFIX uv python find --system --directory "${CLAUDE_PLUGIN_ROOT}" ">=3.11") && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --python "$PY" "${CLAUDE_PLUGIN_ROOT}/scripts/pre_bash_structured_warn.py" <<<'{"tool_name":"Bash","tool_input":{"command":"grep -c TODO ci.yaml"}}'  # warn
+PY=$(env -u VIRTUAL_ENV -u CONDA_PREFIX uv python find --system --directory "${CLAUDE_PLUGIN_ROOT}" ">=3.11") && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --python "$PY" "${CLAUDE_PLUGIN_ROOT}/scripts/pre_bash_structured_warn.py" <<<'{"tool_name":"Bash","tool_input":{"command":"jq -r .name package.json"}}'  # silent
 ```
 
-The full case list runs as `uv run --python 3.11 python scripts/test_pre_bash_structured_warn.py`.
+The full case list runs as `PY=$(env -u VIRTUAL_ENV -u CONDA_PREFIX uv python find --system --directory "${CLAUDE_PLUGIN_ROOT}" ">=3.11") && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --python "$PY" "${CLAUDE_PLUGIN_ROOT}/scripts/test_pre_bash_structured_warn.py"`.
 
 If nothing happens on a real `grep -oE … f.json`, the plugin's hooks have not been
 picked up — open `/hooks` once, or restart the session.
