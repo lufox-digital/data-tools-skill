@@ -157,7 +157,7 @@ Each of these was a false positive first, then a rule:
 Feed the hook the payload it receives, rather than trusting that it works:
 
 ```bash
-# ${CLAUDE_PLUGIN_ROOT} is the plugin's directory (or the plugin cache path)
+# ${CLAUDE_PLUGIN_ROOT} is the plugin's directory; in a checkout of this repository set it first: CLAUDE_PLUGIN_ROOT="$PWD"
 PY=$(env -u VIRTUAL_ENV -u CONDA_PREFIX uv python find --system --directory "${CLAUDE_PLUGIN_ROOT}" ">=3.11") && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --python "$PY" "${CLAUDE_PLUGIN_ROOT}/scripts/pre_bash_structured_warn.py" <<<'{"tool_name":"Bash","tool_input":{"command":"grep -oE \"\\\"a\\\": .\" f.json"}}'  # deny
 PY=$(env -u VIRTUAL_ENV -u CONDA_PREFIX uv python find --system --directory "${CLAUDE_PLUGIN_ROOT}" ">=3.11") && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --python "$PY" "${CLAUDE_PLUGIN_ROOT}/scripts/pre_bash_structured_warn.py" <<<'{"tool_name":"Bash","tool_input":{"command":"grep -c TODO ci.yaml"}}'  # warn
 PY=$(env -u VIRTUAL_ENV -u CONDA_PREFIX uv python find --system --directory "${CLAUDE_PLUGIN_ROOT}" ">=3.11") && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --python "$PY" "${CLAUDE_PLUGIN_ROOT}/scripts/pre_bash_structured_warn.py" <<<'{"tool_name":"Bash","tool_input":{"command":"jq -r .name package.json"}}'  # silent
