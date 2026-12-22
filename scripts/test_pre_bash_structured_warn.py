@@ -795,6 +795,21 @@ VERDICT_CASES = [
         "DENY",
         "git log -p -S --config package.json | grep '^+' | cut -d: -f2",
     ),
+    (
+        'Dienst playwright, "wc" -c a.json',
+        "DENY",
+        "docker compose exec playwright \"wc\" -c a.json | grep -o '[0-9]*'",
+    ),
+    (
+        '"vendor/bin/phpunit" -c',
+        "durch",
+        '"vendor/bin/phpunit" -c phpunit.xml | grep Tests | cut -d: -f2',
+    ),
+    (
+        "phpunit --filter sort -c",
+        "durch",
+        "vendor/bin/phpunit --filter sort -c phpunit.xml | grep Tests | cut -d: -f2",
+    ),
     # Review of PR 97: runners with a `run` word, versioned names, quoted paths.
     (
         "uv run Skript mit .json-Argument",

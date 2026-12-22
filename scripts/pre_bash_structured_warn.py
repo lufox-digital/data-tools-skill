@@ -135,6 +135,9 @@ OTHER_COMMAND = re.compile(
     r"|qsv|cat|bat|less|more|wc|head|tail|[efz]?grep|rg|sed|[gmn]?awk|cut|sort|uniq|tr"
     r"|tee|diff|xargs|curl|wget"
 )
+# Options of the listed programs whose value can be any word, a command name
+# included: `phpunit --filter sort -c phpunit.xml`.
+RUNNER_VALUE_OPTIONS = frozenset({"--filter", "--testsuite", "--group", "--grep", "-k"})
 # A config value is a plain path; code (`-c 'print(open("a.json").read())'`) is not.
 # A quote or bracket at its edge belongs to the text around it:
 # `sh -c 'phpunit -c phpunit.xml'`, `(cd app && phpunit -c phpunit.xml)`.
@@ -662,6 +665,23 @@ def _drop_grep_patterns(stage: str) -> str:
     return "".join(out)
 
 
+def _names_config_option(option: str, previous: str, greps: bool) -> bool:
+    """`option` is a long configuration option, not the text a search looks for."""
+    if not CONFIG_LONG_OPTION.fullmatch(option) or previous in GIT_LOG_SEARCH:
+        return False
+    return not (greps and PATTERN_NEXT.fullmatch(previous))
+
+
+def _owns_short_option(word: str, previous: str, owner: bool) -> bool:
+    """Whether a later `-c` belongs to a program from CONFIG_SHORT_PROGRAMS."""
+    if owner and previous in RUNNER_VALUE_OPTIONS:
+        return True
+    name = os.path.basename(word.strip("'\"()"))
+    if name.removesuffix(".phar") in CONFIG_SHORT_PROGRAMS:
+        return True
+    return owner and not OTHER_COMMAND.fullmatch(name)
+
+
 def _drop_config_values(stage: str) -> str:
     """Blank the configuration files of a stage, see CONFIG_LONG_OPTION.
 
@@ -673,26 +693,19 @@ def _drop_config_values(stage: str) -> str:
     owner = value = False
     previous = ""
     for match in re.finditer(r"\S+", stage):
-        word = match.group()
+        word = path = match.group()
         option, equals, attached = word.partition("=")
-        if value:
-            value = False
-            if CONFIG_PATH.fullmatch(word):
-                out[match.start() : match.end()] = " " * len(word)
-        elif CONFIG_LONG_OPTION.fullmatch(option) and not (
-            previous in GIT_LOG_SEARCH or (greps and PATTERN_NEXT.fullmatch(previous))
-        ):
-            if equals and CONFIG_PATH.fullmatch(attached):
-                out[match.start() : match.end()] = " " * len(word)
-            value = not equals
-        elif owner and word == "-c":
-            value = True
-        else:
-            name = os.path.basename(word.lstrip("'\"("))
-            if name.removesuffix(".phar") in CONFIG_SHORT_PROGRAMS:
-                owner = True
-            elif OTHER_COMMAND.fullmatch(name):
-                owner = False
+        is_value, value = value, False
+        if not is_value:
+            path = ""
+            if _names_config_option(option, previous, greps):
+                path, value = attached, not equals
+            elif owner and word == "-c":
+                value = True
+            else:
+                owner = _owns_short_option(word, previous, owner)
+        if CONFIG_PATH.fullmatch(path):
+            out[match.start() : match.end()] = " " * len(word)
         previous = word
     return "".join(out)
 
