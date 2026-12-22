@@ -42,8 +42,9 @@ Every statement inside such a group counts, so
 grep reads the files named in the list; give the loop a plain-text list. Split it: the line tool on the plain file, `jq`/`yq` on the
 structured one, as two statements or two calls. Two statements in one call pass
 the deny check but can still draw the one-time warning, which reads the whole
-call. Two kinds of file name do not count: an excluded directory or whole
-structured type, and the argument of a script run (see the list below).
+call. Four kinds of file name do not count: an excluded directory or whole
+structured type, grep's pattern, the argument of a script run, and a program's
+configuration file (see the list below).
 
 **Everything else warns once.** A presence, count or locate grep (`-c`, `-q`,
 `-l`, `-n`) is frequently aimed at a **comment**, which no structured parser can
@@ -131,6 +132,16 @@ Each of these was a false positive first, then a rule:
   stdin (`< data.json`) still counts. Inline code (`python3 -c`, `node -e`)
   and `python3 -m json.tool` still count, and so do `cat`, `curl`, `git show`
   and `unzip -p`, which pass the file through.
+- `vendor/bin/phpunit -c phpunit.xml | grep Tests | cut -d: -f2` — PHPUnit reads
+  the XML file, the text tools read the test output. The path after `--config`,
+  `--configuration`, `--config-file` or `--config-path` does not count, whatever
+  the program. `-c` means something else in `jq`, `grep` or `python3`, so its path is
+  left out only after a test runner or linter from `CONFIG_SHORT_PROGRAMS`, and
+  not when another command word such as `python3` stands in between:
+  `uv run --with pytest python3 -c '…'` runs python3. A path that holds a command
+  substitution (`-c "$(pwd)/phpunit.xml"`) and every other structured operand
+  still count: `prettier --config .prettierrc.json a.json | grep -o …` stays
+  denied. In a `git grep`, `--config` after `-e` or `--` is the search pattern.
 - `grep -rn X --exclude=*.yml src` — an `--exclude-dir` value, and an
   `--exclude` value that excludes a whole structured type (`*.yml`,
   unquoted `{*.json,*.yml}`), name files grep does not read. A narrower exclusion

@@ -589,6 +589,227 @@ VERDICT_CASES = [
         "durch",
         """FOO=1 python3 -u scripts/run.py --config ci.yaml | grep -o 'took [0-9]*'""",
     ),
+    # #164: a program's configuration file says nothing about what it prints.
+    (
+        "phpunit -c vor grep | cut (#164)",
+        "durch",
+        "vendor/bin/phpunit -c phpunit.xml | grep Tests | cut -d: -f2",
+    ),
+    (
+        "php vendor/bin/phpunit -c",
+        "durch",
+        "XDEBUG_MODE=off php vendor/bin/phpunit -c Build/phpunit.xml 2>&1 | grep Tests | cut -d: -f2",
+    ),
+    (
+        "phpunit im Container",
+        "durch",
+        "docker compose exec web vendor/bin/phpunit -c phpunit.xml | grep -o 'Tests: [0-9]*'",
+    ),
+    (
+        "phpunit.phar -c",
+        "durch",
+        "php phpunit.phar -c phpunit.xml | grep -o 'Tests: [0-9]*'",
+    ),
+    (
+        "--configuration=",
+        "durch",
+        "vendor/bin/phpunit --configuration=phpunit.xml | grep Tests | cut -d: -f2",
+    ),
+    (
+        "--config eines beliebigen Programms",
+        "durch",
+        "npx some-linter --config \"conf/rules.yaml\" src | grep error | awk '{print $2}'",
+    ),
+    (
+        "--config-file mypy",
+        "durch",
+        "mypy --config-file pyproject.toml src | grep -o 'error: .*'",
+    ),
+    (
+        "Konfiguration neben gelesener Datei",
+        "DENY",
+        'prettier --config .prettierrc.json a.json | grep -oE \'"x": "[^"]+"\'',
+    ),
+    (
+        "phpunit -c und stdin aus .json",
+        "DENY",
+        "vendor/bin/phpunit -c phpunit.xml < data.json | grep -o 'x'",
+    ),
+    (
+        "phpunit -c, danach .xml gelesen",
+        "DENY",
+        "vendor/bin/phpunit -c phpunit.xml; grep Tests junit.xml | cut -d: -f2",
+    ),
+    (
+        "cat neben phpunit -c",
+        "DENY",
+        'cat phpunit.xml | grep -o \'name="[^"]*"\'',
+    ),
+    (
+        "jq -c liest die Datei",
+        "DENY",
+        'jq -c . a.json | grep -o \'"x":"[^"]*"\'',
+    ),
+    (
+        "python3 -c mit .json",
+        "DENY",
+        "python3 -c 'print(open(\"a.json\").read())' | grep -o '\"x\": .*'",
+    ),
+    (
+        "docker compose -f … config druckt YAML",
+        "DENY",
+        "docker compose -f compose.yaml config | grep image | awk '{print $2}'",
+    ),
+    (
+        "uv run --with pytest python3 -c liest .json",
+        "DENY",
+        "uv run --with pytest python3 -c 'print(open(\"a.json\").read())' | grep -o '\"x\": .*'",
+    ),
+    (
+        "Dienst playwright, python3 -c liest .json",
+        "DENY",
+        "docker compose exec playwright python3 -c 'print(open(\"a.json\").read())' | grep -o 'x'",
+    ),
+    (
+        "Dienst playwright, jq -c liest .json",
+        "DENY",
+        "docker compose exec playwright jq -c . a.json | grep -o 'x'",
+    ),
+    (
+        "git grep -e --config liest .json",
+        "DENY",
+        "git grep -h -e --config package.json | cut -d: -f2",
+    ),
+    (
+        "git grep -- --config liest .json",
+        "DENY",
+        "git grep -h -- --config package.json | cut -d: -f2",
+    ),
+    (
+        "golangci-lint run -c",
+        "durch",
+        "golangci-lint run -c .golangci.yml ./... | grep -o 'issues: [0-9]*'",
+    ),
+    (
+        "phpunit Optionen vor -c",
+        "durch",
+        "vendor/bin/phpunit --colors=never --testdox -c \"Build/phpunit.xml\" | grep -o 'Tests: [0-9]*'",
+    ),
+    (
+        "vendor/bin/phpunit --testsuite unit -c phpunit.xml",
+        "durch",
+        "vendor/bin/phpunit --testsuite unit -c phpunit.xml | grep Tests | cut -d: -f2",
+    ),
+    (
+        "vendor/bin/phpunit tests/Unit -c phpunit.xml",
+        "durch",
+        "vendor/bin/phpunit tests/Unit -c phpunit.xml | grep Tests | cut -d: -f2",
+    ),
+    (
+        "bandit -r src -c pyproject.toml",
+        "durch",
+        "bandit -r src -c pyproject.toml | grep Tests | cut -d: -f2",
+    ),
+    (
+        "npx eslint src -c .eslintrc.json",
+        "durch",
+        "npx eslint src -c .eslintrc.json | grep Tests | cut -d: -f2",
+    ),
+    (
+        "golangci-lint run --timeout 5m -c .golangci.yml",
+        "durch",
+        "golangci-lint run --timeout 5m -c .golangci.yml | grep Tests | cut -d: -f2",
+    ),
+    (
+        "npx playwright test --project chromium -c e2e/pw.json",
+        "durch",
+        "npx playwright test --project chromium -c e2e/pw.json | grep Tests | cut -d: -f2",
+    ),
+    (
+        "npm test -- --config jest.config.json",
+        "durch",
+        "npm test -- --config jest.config.json | grep Tests | cut -d: -f2",
+    ),
+    (
+        "composer exec phpunit -- --configuration phpunit.xml",
+        "durch",
+        "composer exec phpunit -- --configuration phpunit.xml | grep Tests | cut -d: -f2",
+    ),
+    (
+        "(cd app && vendor/bin/phpunit -c phpunit.xml)",
+        "durch",
+        "(cd app && vendor/bin/phpunit -c phpunit.xml) | grep Tests | cut -d: -f2",
+    ),
+    (
+        'bash -c "vendor/bin/phpunit -c phpunit.xml"',
+        "durch",
+        'bash -c "vendor/bin/phpunit -c phpunit.xml" | grep Tests | cut -d: -f2',
+    ),
+    (
+        "docker compose exec web sh -c 'vendor/bin/phpunit -c phpunit",
+        "durch",
+        "docker compose exec web sh -c 'vendor/bin/phpunit -c phpunit.xml' | grep Tests | cut -d: -f2",
+    ),
+    (
+        'ddev exec "vendor/bin/phpunit -c Build/phpunit.xml"',
+        "durch",
+        'ddev exec "vendor/bin/phpunit -c Build/phpunit.xml" | grep Tests | cut -d: -f2',
+    ),
+    (
+        "git grep -he --config liest .json",
+        "DENY",
+        "git grep -he --config package.json | cut -d: -f2",
+    ),
+    (
+        "git grep -hoe --config liest .json",
+        "DENY",
+        "git grep -hoe --config package.json",
+    ),
+    (
+        "Dienst playwright, wc -c a.json",
+        "DENY",
+        "docker compose exec playwright wc -c a.json | grep -o '[0-9]*'",
+    ),
+    (
+        "Dienst playwright, cat a.json",
+        "DENY",
+        "docker compose exec playwright cat a.json | grep -o 'x'",
+    ),
+    (
+        "phpunit -c neben zweiter Datei",
+        "DENY",
+        "vendor/bin/phpunit -c phpunit.xml --log-junit junit.xml | grep Tests | cut -d: -f2",
+    ),
+    (
+        "grep in sh -c sucht --config",
+        "DENY",
+        "docker compose exec web sh -c 'grep -oh -e --config package.json'",
+    ),
+    (
+        "grep per Pfad sucht --config",
+        "DENY",
+        "sudo /usr/bin/grep -oh -e --config package.json",
+    ),
+    (
+        "git log -S --config",
+        "DENY",
+        "git log -p -S --config package.json | grep '^+' | cut -d: -f2",
+    ),
+    (
+        'Dienst playwright, "wc" -c a.json',
+        "DENY",
+        "docker compose exec playwright \"wc\" -c a.json | grep -o '[0-9]*'",
+    ),
+    (
+        '"vendor/bin/phpunit" -c',
+        "durch",
+        '"vendor/bin/phpunit" -c phpunit.xml | grep Tests | cut -d: -f2',
+    ),
+    (
+        "phpunit --filter sort -c",
+        "durch",
+        "vendor/bin/phpunit --filter sort -c phpunit.xml | grep Tests | cut -d: -f2",
+    ),
     # Review of PR 97: runners with a `run` word, versioned names, quoted paths.
     (
         "uv run Skript mit .json-Argument",
@@ -1305,6 +1526,7 @@ ADVISORY_CASES = [
         False,
         'php probe.php cases.json 2>&1 | grep -v "SomeException"',
     ),
+    ("phpunit -c warnt nicht", False, "vendor/bin/phpunit -c phpunit.xml | grep Tests"),
     ("--exclude=*.yml warnt nicht", False, 'grep -rn "X" --exclude=*.yml src'),
     # #83 also listed this one. grep does read the .yml files, so it still warns.
     (
@@ -1419,6 +1641,8 @@ TIMED_CASES += [
         "durch",
         "cat a.json grep -" + repeated("o") + "1",
     ),
+    ("100 KB phpunit -c x.json", "durch", repeated("phpunit -c x.json ")),
+    ("100 KB Optionen nach phpunit", "durch", "phpunit " + repeated("-x/phpunit ")),
     ("100 KB gh x", "durch", repeated("gh x ")),
     ("100 KB gh api", "durch", repeated("gh api ")),
     ("100 KB gh api x", "durch", repeated("gh api x ")),

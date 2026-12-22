@@ -97,6 +97,57 @@ INTERPRETER = re.compile(
     r"(?:php[\d.]*|python[\d.]*|node|ruby[\d.]*|perl|bash|sh|deno|bun|uv)"
 )
 SCRIPT_FILE = re.compile(r"[\w./-]+\.(?:php|py|js|mjs|cjs|ts|rb|pl|sh|bash)")
+# The value of a program's configuration option is a file that program reads for
+# its settings: `vendor/bin/phpunit -c phpunit.xml | cut -d: -f2` cuts the test
+# output (#164). The long option means that for every program. `-c` does not
+# (`jq -c`, `grep -c`, `python3 -c`, `git -c`), so it counts only after a program
+# from this list and before a word from OTHER_COMMAND:
+# `uv run --with pytest python3 -c '…'` runs python3, not pytest.
+# Every other operand still counts: `prettier --config .prettierrc.json a.json`
+# prints a.json.
+CONFIG_LONG_OPTION = re.compile(r"--config(?:uration|-file|-path)?")
+CONFIG_SHORT_PROGRAMS = frozenset(
+    {
+        "phpunit",
+        "paratest",
+        "pest",
+        "phpstan",
+        "infection",
+        "rector",
+        "fractor",
+        "deptrac",
+        "captainhook",
+        "eslint",
+        "jest",
+        "vitest",
+        "playwright",
+        "golangci-lint",
+        "yamllint",
+        "markdownlint",
+        "pytest",
+        "tox",
+        "bandit",
+    }
+)
+# A word that starts another command, whose `-c` is not a configuration file.
+OTHER_COMMAND = re.compile(
+    r"(?:php|python|ruby)[\d.]*|perl|node|deno|bun|[bdkz]?a?sh|env|git|jq|yq|dasel|mlr"
+    r"|qsv|cat|bat|less|more|wc|head|tail|[efz]?grep|rg|sed|[gmn]?awk|cut|sort|uniq|tr"
+    r"|tee|diff|xargs|curl|wget"
+)
+# Options of the listed programs whose value can be any word, a command name
+# included: `phpunit --filter sort -c phpunit.xml`.
+RUNNER_VALUE_OPTIONS = frozenset({"--filter", "--testsuite", "--group", "--grep", "-k"})
+# A config value is a plain path; code (`-c 'print(open("a.json").read())'`) is not.
+# A quote or bracket at its edge belongs to the text around it:
+# `sh -c 'phpunit -c phpunit.xml'`, `(cd app && phpunit -c phpunit.xml)`.
+CONFIG_PATH = re.compile(r"""['"]?[\w./~@${}+-]+['")]*""")
+# In a grep, `--config` after one of these words is the search pattern:
+# `git grep -he --config package.json`.
+PATTERN_NEXT = re.compile(r"-[A-Za-z]*e|--regexp|--")
+# `git log -S --config package.json` searches the history for that text.
+GIT_LOG_SEARCH = frozenset({"-S", "-G"})
+GREP_WORD = re.compile(r"""(?<![^\s'"(/])(?:[ef]?grep|rg)(?!\S)""")
 # The word after a stdin redirection (`< f`, not `<<` or `<(`). It stops at the
 # next `<`, so a run of `<` cannot rescan the same text.
 STDIN_FILE = re.compile(r"(?<!<)<(?![<(])\s*([^\s<]+)")
@@ -614,21 +665,66 @@ def _drop_grep_patterns(stage: str) -> str:
     return "".join(out)
 
 
+def _names_config_option(option: str, previous: str, greps: bool) -> bool:
+    """`option` is a long configuration option, not the text a search looks for."""
+    if not CONFIG_LONG_OPTION.fullmatch(option) or previous in GIT_LOG_SEARCH:
+        return False
+    return not (greps and PATTERN_NEXT.fullmatch(previous))
+
+
+def _owns_short_option(word: str, previous: str, owner: bool) -> bool:
+    """Whether a later `-c` belongs to a program from CONFIG_SHORT_PROGRAMS."""
+    if owner and previous in RUNNER_VALUE_OPTIONS:
+        return True
+    name = os.path.basename(word.strip("'\"()"))
+    if name.removesuffix(".phar") in CONFIG_SHORT_PROGRAMS:
+        return True
+    return owner and not OTHER_COMMAND.fullmatch(name)
+
+
+def _drop_config_values(stage: str) -> str:
+    """Blank the configuration files of a stage, see CONFIG_LONG_OPTION.
+
+    One pass over the words: `owner` is true while `-c` belongs to a program
+    from CONFIG_SHORT_PROGRAMS, `value` while the next word is a config value.
+    """
+    out = list(stage)
+    greps = GREP_WORD.search(stage) is not None
+    owner = value = False
+    previous = ""
+    for match in re.finditer(r"\S+", stage):
+        word = path = match.group()
+        option, equals, attached = word.partition("=")
+        is_value, value = value, False
+        if not is_value:
+            path = ""
+            if _names_config_option(option, previous, greps):
+                path, value = attached, not equals
+            elif owner and word == "-c":
+                value = True
+            else:
+                owner = _owns_short_option(word, previous, owner)
+        if CONFIG_PATH.fullmatch(path):
+            out[match.start() : match.end()] = " " * len(word)
+        previous = word
+    return "".join(out)
+
+
 def _stage_names_structured(stage: str) -> bool:
     """True when one pipeline stage names a structured file it reads.
 
     In a script run (_runs_script) only a file on the script's stdin counts
     (`< data.json`); elsewhere every name counts except excluded globs and
-    directories. grep's pattern is already blank (_executable_text).
+    directories and a program's configuration file (_drop_config_values).
+    grep's pattern is already blank (_executable_text).
     """
     if _runs_script(stage):
         return any(
             re.search(STRUCT, m.group(1), re.IGNORECASE)
             for m in STDIN_FILE.finditer(stage)
         )
-    return bool(
-        re.search(STRUCT, EXCLUDE_VALUE.sub(_drop_excluded, stage), re.IGNORECASE)
-    )
+    operands = _drop_config_values(EXCLUDE_VALUE.sub(_drop_excluded, stage))
+    return bool(re.search(STRUCT, operands, re.IGNORECASE))
 
 
 def _names_structured(text: str) -> bool:
