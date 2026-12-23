@@ -47,7 +47,7 @@ yq '.jobs[].name' .gitlab-ci.yml
 yq -o json config.yml
 ```
 
-### dasel 3 -- TOML (only native tool) / XML (or `xmlstarlet` for XPath) / Conversion
+### dasel 3 -- TOML / XML (or `xmlstarlet` for XPath) / Conversion
 
 ```bash
 dasel -i toml -o yaml 'package.version' < Cargo.toml
@@ -55,7 +55,7 @@ dasel -i toml -o json 'project.dependencies' < pyproject.toml
 dasel -i json -o yaml < input.json
 ```
 
-The commands need dasel 3: it reads stdin, `-i` names the input format, and a selector has no leading dot. dasel 2 has other options (`dasel version` shows yours).
+The commands need dasel 3: it reads stdin, `-i` names the input format, and a selector has no leading dot. dasel 2 has other options; if `dasel version` prints no 3.x number, it is not dasel 3.
 
 ### qsv -- CSV / TSV
 

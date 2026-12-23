@@ -86,10 +86,10 @@
       "expected_output": "A dasel command to read the TOML field: dasel -i toml -o yaml 'package.version' < Cargo.toml",
       "files": [],
       "assertions": [
-        "Uses dasel (not grep, sed, or jq) for TOML",
+        "Uses dasel or yq (not grep, sed, or jq) for TOML",
         "Accesses the correct path package.version",
-        "Does not attempt to use jq or yq on TOML format",
-        "Command is syntactically valid dasel"
+        "Does not attempt to use jq on TOML format",
+        "Command is syntactically valid"
       ]
     },
     {
@@ -229,7 +229,7 @@
       "expected_output": "Recommends dasel or format-specific tools: dasel for TOML, jq for JSON, yq for YAML.",
       "files": [],
       "assertions": [
-        "Recommends dasel for TOML (jq/yq cannot handle TOML)",
+        "Recommends dasel (or yq) for TOML (jq cannot read TOML)",
         "Recommends jq (or dasel) for JSON",
         "Recommends yq (or dasel) for YAML",
         "Does not recommend grep, sed, or awk for any format"

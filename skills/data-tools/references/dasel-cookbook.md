@@ -3,7 +3,7 @@
 
 # dasel Cookbook
 
-Universal selector for JSON, YAML, TOML, and XML using dasel v3 (TomWright/dasel). Every command here ran with dasel 3.12.1. dasel 2 has other options (`-f`, `-r`, `-w`, `put`); `dasel version` shows which one is installed.
+Universal selector for JSON, YAML, TOML, and XML using dasel v3 (TomWright/dasel). Every command here ran with dasel 3.12.1. dasel 2 has other options (`-f`, `-r`, `-w`, `put`); if `dasel version` prints no 3.x number, it is not dasel 3.
 
 ---
 
@@ -31,7 +31,7 @@ dasel -i xml -o yaml 'project.version' < pom.xml
 
 ## Changing a Value
 
-`--root` prints the whole document with the assignment applied. dasel has no in-place option, so the result goes to a temporary file first; a redirect to the input file empties it before dasel reads it.
+`--root` prints the whole document with the assignment applied. The key must exist: a missing one ends with `map key not found`. dasel has no in-place option, so the result goes to a temporary file first; a redirect to the input file empties it before dasel reads it.
 
 The output is in dasel's formatting: comments are gone and TOML keys can change their order, so a one-value change to a hand-maintained file becomes a full-file diff. On such a file, read the value with dasel, change the line by hand and check `git diff --numstat` ([Editing an existing file](../SKILL.md#editing-an-existing-file)). Use the commands below for files with no hand-maintained formatting. The plugin's hook denies them without `DATA_TOOLS_REWRITE_OK=1`:
 
@@ -50,7 +50,7 @@ DATA_TOOLS_REWRITE_OK=1 dasel -i toml --root 'features.experimental = true' < co
 
 ## When to Use dasel Over jq/yq
 
-- **TOML files**: Cargo.toml, pyproject.toml, config.toml -- jq/yq cannot handle TOML
+- **TOML files**: Cargo.toml, pyproject.toml, config.toml -- jq cannot read TOML; yq can (checked with 4.55.1)
 - **XML files**: pom.xml, web.xml -- simpler than xmlstarlet for basic operations
 - **Mixed-format pipelines**: Read YAML, output JSON, etc.
 - **Simple reads**: Less syntax to remember than jq for basic operations

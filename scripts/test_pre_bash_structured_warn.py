@@ -1000,7 +1000,23 @@ VERDICT_CASES = [
     (
         "dasel 3, lange Optionen",
         "durch",
-        """dasel --in json --out yaml --root 'name' < a.json | grep -o x""",
+        """dasel --in json --out yaml 'name' < a.json | grep -o x""",
+    ),
+    # $root, $this and --root print the whole document, and a variable can
+    # hold a file (found in review, constructed).
+    ("dasel 3 $root", "DENY", """dasel -i json '$root' < a.json | grep -o x"""),
+    ("dasel 3 $this", "DENY", """dasel -i json '$this' < a.json | grep -o x"""),
+    ("dasel 3 $root.name", "durch", """dasel -i json '$root.a' < a.json | grep -o x"""),
+    ("dasel 3 --root", "DENY", """dasel -i json --root 'a' < a.json | grep -o x"""),
+    (
+        "dasel 3 --root=true",
+        "DENY",
+        """dasel -i json --root=true 'a' < a.json | grep -o x""",
+    ),
+    (
+        "dasel 3 Datei in --var",
+        "DENY",
+        """dasel --var x=json:file:./a.json '$x' | grep -o x""",
     ),
     ("dasel 3 ohne Selektor", "DENY", """dasel -i json < a.json | grep -o x"""),
     ("jq --arg mit Filter", "durch", """jq --arg k v '.[$k]' a.json | grep -o x"""),

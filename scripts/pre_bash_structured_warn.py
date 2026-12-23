@@ -994,6 +994,15 @@ def _reads_raw_text(word: str) -> bool:
     )
 
 
+def _dasel_prints_document(word: str) -> bool:
+    """A dasel 3 option that prints the whole document or loads a file.
+
+    `--root` prints the document whatever the selector is, and a variable can
+    hold a file (`--var x=json:file:./a.json '$x'`).
+    """
+    return word.partition("=")[0] == "--root" or ":file:" in word
+
+
 def _queried_by_parser(stage: str) -> bool:
     """True when the stage's command is a query tool with a single-quoted filter.
 
@@ -1017,6 +1026,8 @@ def _queried_by_parser(stage: str) -> bool:
             return False
         if tool == "jq" and any(_reads_raw_text(w) for w in words[index + 1 :]):
             return False
+        if tool == "dasel" and any(map(_dasel_prints_document, words[index + 1 :])):
+            return False
         found = _filter_of(tool, words[index + 1 :])
         body = found.strip("'").strip() if found else ""
         return (
@@ -1024,6 +1035,7 @@ def _queried_by_parser(stage: str) -> bool:
             and found.startswith("'")
             and found.endswith("'")
             and body not in ("", ".")
+            and not (tool == "dasel" and body in ("$root", "$this"))
             and not re.search(STRUCT, found, re.IGNORECASE)
         )
     return False
