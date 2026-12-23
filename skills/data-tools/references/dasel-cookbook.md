@@ -3,47 +3,47 @@
 
 # dasel Cookbook
 
-Universal selector for JSON, YAML, TOML, and XML using dasel v2 (TomWright/dasel).
+Universal selector for JSON, YAML, TOML, and XML using dasel v3 (TomWright/dasel). Every command here ran with dasel 3.12.1. dasel 2 has other options (`-f`, `-r`, `-w`, `put`); `dasel version` shows which one is installed.
 
 ---
 
 ## Basic Usage
 
-dasel auto-detects format from file extension:
+dasel reads stdin and takes no file argument. `-i` names the input format, `-o` the output format (default: the input format). A selector has no leading dot:
 
 ```bash
 # JSON
-dasel -f config.json '.database.host'
+dasel -i json 'database.host' < config.json
 
 # YAML
-dasel -f config.yml '.server.port'
+dasel -i yaml 'server.port' < config.yml
 
 # TOML
-dasel -f Cargo.toml '.package.version'
+dasel -i toml -o yaml 'package.version' < Cargo.toml
 
 # XML
-dasel -f pom.xml '.project.version'
+dasel -i xml -o yaml 'project.version' < pom.xml
 ```
+
+`-o yaml` prints a plain string such as `1.0.0` without quotes; JSON and TOML output quote it. For XML always name another output format: a single value written as XML is an empty line.
 
 ---
 
-## In-Place Editing
+## Changing a Value
 
-`dasel put -f` writes the whole file back in dasel's formatting, so a one-value
-change to a hand-maintained file becomes a full-file diff. The plugin's hook
-does not see it. On such a file, read the value with dasel, change the line by
-hand and check `git diff --numstat` ([Editing an existing file](../SKILL.md#editing-an-existing-file)).
-Use the commands below for files with no hand-maintained formatting:
+`--root` prints the whole document with the assignment applied. dasel has no in-place option, so the result goes to a temporary file first; a redirect to the input file empties it before dasel reads it.
+
+The output is in dasel's formatting: comments are gone and TOML keys can change their order, so a one-value change to a hand-maintained file becomes a full-file diff. On such a file, read the value with dasel, change the line by hand and check `git diff --numstat` ([Editing an existing file](../SKILL.md#editing-an-existing-file)). Use the commands below for files with no hand-maintained formatting. The plugin's hook denies them without `DATA_TOOLS_REWRITE_OK=1`:
 
 ```bash
-# Set string value (auto-detects format, writes back)
-dasel put -f config.json -t string -v "localhost" '.database.host'
+# Set string value
+DATA_TOOLS_REWRITE_OK=1 dasel -i json --root 'database.host = "localhost"' < config.json > config.json.tmp && mv config.json.tmp config.json
 
 # Set numeric value
-dasel put -f config.json -t int -v 5432 '.database.port'
+DATA_TOOLS_REWRITE_OK=1 dasel -i json --root 'database.port = 5432' < config.json > config.json.tmp && mv config.json.tmp config.json
 
 # Set boolean
-dasel put -f config.toml -t bool -v true '.features.experimental'
+DATA_TOOLS_REWRITE_OK=1 dasel -i toml --root 'features.experimental = true' < config.toml > config.toml.tmp && mv config.toml.tmp config.toml
 ```
 
 ---
@@ -53,7 +53,7 @@ dasel put -f config.toml -t bool -v true '.features.experimental'
 - **TOML files**: Cargo.toml, pyproject.toml, config.toml -- jq/yq cannot handle TOML
 - **XML files**: pom.xml, web.xml -- simpler than xmlstarlet for basic operations
 - **Mixed-format pipelines**: Read YAML, output JSON, etc.
-- **Simple reads/writes**: Less syntax to remember than jq for basic operations
+- **Simple reads**: Less syntax to remember than jq for basic operations
 
 ---
 
@@ -61,13 +61,13 @@ dasel put -f config.toml -t bool -v true '.features.experimental'
 
 ```bash
 # JSON to YAML
-dasel -f input.json -w yaml
+dasel -i json -o yaml < input.json
 
 # TOML to JSON
-dasel -f Cargo.toml -w json
+dasel -i toml -o json < Cargo.toml
 
 # YAML to TOML
-dasel -f config.yml -w toml
+dasel -i yaml -o toml < config.yml
 ```
 
 ---
@@ -78,23 +78,23 @@ dasel -f config.yml -w toml
 
 ```bash
 # Re-emits the whole file: only for files without hand-maintained formatting
-dasel put -f package.json -t string -v "2.1.0" '.version'
+DATA_TOOLS_REWRITE_OK=1 dasel -i json --root 'version = "2.1.0"' < package.json > package.json.tmp && mv package.json.tmp package.json
 ```
 
 ### Updating Docker-Compose (alternative to yq)
 
 ```bash
 # Re-emits the whole file: only for files without hand-maintained formatting
-dasel put -f docker-compose.yml -t string -v "postgres:16-alpine" '.services.postgres.image'
+DATA_TOOLS_REWRITE_OK=1 dasel -i yaml --root 'services.postgres.image = "postgres:16-alpine"' < docker-compose.yml > docker-compose.yml.tmp && mv docker-compose.yml.tmp docker-compose.yml
 ```
 
 ### TOML Configuration Editing
 
 ```bash
 # Read Cargo.toml version
-dasel -f Cargo.toml '.package.version'
+dasel -i toml -o yaml 'package.version' < Cargo.toml
 
 # Update pyproject.toml
 # Re-emits the whole file: only for files without hand-maintained formatting
-dasel put -f pyproject.toml -t string -v "3.0.0" '.project.version'
+DATA_TOOLS_REWRITE_OK=1 dasel -i toml --root 'project.version = "3.0.0"' < pyproject.toml > pyproject.toml.tmp && mv pyproject.toml.tmp pyproject.toml
 ```

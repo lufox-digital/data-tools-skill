@@ -991,6 +991,18 @@ VERDICT_CASES = [
     ),
     ("yq -o json mit Filter", "durch", """yq -o json '.jobs' ci.yaml | grep -o x"""),
     ("dasel mit Selektor", "durch", """dasel -f a.json '.name' | grep -o x"""),
+    # dasel 3 reads stdin; its format options take a value (constructed).
+    (
+        "dasel 3 mit Selektor",
+        "durch",
+        """dasel -i toml -o yaml 'package.name' < Cargo.toml | grep -o x""",
+    ),
+    (
+        "dasel 3, lange Optionen",
+        "durch",
+        """dasel --in json --out yaml --root 'name' < a.json | grep -o x""",
+    ),
+    ("dasel 3 ohne Selektor", "DENY", """dasel -i json < a.json | grep -o x"""),
     ("jq --arg mit Filter", "durch", """jq --arg k v '.[$k]' a.json | grep -o x"""),
     # An unquoted first word is not taken as a filter (third review of #133):
     # it may be a file, a glob or an expansion. These stay denied, as on main.

@@ -931,7 +931,26 @@ VALUE_OPTIONS = {
         "-I": 1,
         "--indent": 1,
     },
-    "dasel": {"-f": 1, "--file": 1, "-r": 1, "--read": 1, "-w": 1, "--write": 1},
+    "dasel": {
+        # dasel 2
+        "-f": 1,
+        "--file": 1,
+        "-r": 1,
+        "--read": 1,
+        "-w": 1,
+        "--write": 1,
+        # dasel 3
+        "-i": 1,
+        "--in": 1,
+        "-o": 1,
+        "--out": 1,
+        "--var": 1,
+        "--rw-flag": 1,
+        "--read-flag": 1,
+        "--write-flag": 1,
+        "-c": 1,
+        "--config": 1,
+    },
 }
 YQ_SUBCOMMANDS = frozenset({"e", "eval", "ea", "eval-all"})
 # A command substitution in the stage can hand a file's text to the filter
