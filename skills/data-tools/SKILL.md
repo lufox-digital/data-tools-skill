@@ -55,7 +55,7 @@ dasel -i toml -o json 'project.dependencies' < pyproject.toml
 dasel -i json -o yaml < input.json
 ```
 
-The commands need dasel 3: it reads stdin, `-i` names the input format, and a selector has no leading dot. dasel 2 has other options; if `dasel version` prints no 3.x number, it is not dasel 3.
+The commands need dasel 3: it reads stdin, `-i` names the input format, and a selector has no leading dot. A top-level `version` and keys with a hyphen need `$root` ([cookbook](references/dasel-cookbook.md#basic-usage)). dasel 2 has other options; if `dasel version` prints no 3.x number, it is not dasel 3.
 
 ### qsv -- CSV / TSV
 

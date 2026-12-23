@@ -27,6 +27,16 @@ dasel -i xml -o yaml 'project.version' < pom.xml
 
 `-o yaml` prints a plain string such as `1.0.0` without quotes; JSON and TOML output quote it. For XML always name another output format: a single value written as XML is an empty line.
 
+Two kinds of key need `$root`, the document itself:
+
+```bash
+# A single word that is also a dasel subcommand (version, query, man, ...)
+dasel -i json '$root.version' < package.json
+
+# A key with a hyphen, which dasel reads as a minus sign
+dasel -i toml -o json '$root["build-system"].requires' < pyproject.toml
+```
+
 ---
 
 ## Changing a Value
@@ -50,7 +60,7 @@ DATA_TOOLS_REWRITE_OK=1 dasel -i toml --root 'features.experimental = true' < co
 
 ## When to Use dasel Over jq/yq
 
-- **TOML files**: Cargo.toml, pyproject.toml, config.toml -- jq cannot read TOML; yq can (checked with 4.55.1)
+- **TOML files**: Cargo.toml, pyproject.toml, config.toml -- jq cannot read TOML; yq can (checked with 4.55.1; arrays need `-o json`)
 - **XML files**: pom.xml, web.xml -- simpler than xmlstarlet for basic operations
 - **Mixed-format pipelines**: Read YAML, output JSON, etc.
 - **Simple reads**: Less syntax to remember than jq for basic operations
