@@ -58,7 +58,8 @@ session).
 
 Writing a structured file back through a serializer is denied: `yq -i`,
 `jq`/`yq`/`dasel … > file.json|jsonl|yaml|yml|toml` (a `.tmp` suffix after
-the extension counts too) and `… | sponge file.json`. The serializer re-emits
+the extension counts too) and `… | sponge file.json`. So is this form with a
+variable: `out=$(jq … f.json) && printf '%s\n' "$out" > f.json`. The serializer re-emits
 the whole file in its own formatting, so a one-value change becomes a
 full-file diff. The deny message says what to do instead: read the value with
 the parser, change the line with an editor, check `git diff --numstat`.
@@ -71,9 +72,8 @@ formatting, such as a generated lock or cache. `docs/ARCHITECTURE.md` in the
 repository lists the exact matching rules.
 
 The hook sees shell commands only. `dasel put -f` (dasel 2) writes the file itself, and a
-script's `json.dump()` or `yaml.dump()` is invisible to it, and so is output held
-in a variable first (`out=$(jq … f.json) && printf '%s\n' "$out" > f.json`); the
-same rule applies to all of them.
+script's `json.dump()` or `yaml.dump()` is invisible to it; the same rule
+applies to both.
 
 ## What it deliberately lets through
 

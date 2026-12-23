@@ -93,12 +93,12 @@ jq does not support in-place editing natively. Writing its output back re-emits
 the whole file in jq's formatting ([Editing an existing file](../SKILL.md#editing-an-existing-file)).
 On a hand-maintained file, read the value with jq and change the line by hand,
 then check `git diff --numstat`. The pattern below is for files with no
-hand-maintained formatting; the plugin's hook does not see it, so the choice is
-yours. It writes only when jq succeeded, keeps the mode of the file and writes
+hand-maintained formatting. The plugin's hook denies it without
+`DATA_TOOLS_REWRITE_OK=1`, which says that the rewrite is intended. It writes only when jq succeeded, keeps the mode of the file and writes
 through a symbolic link:
 
 ```bash
-out=$(jq '.version = "2.0.0"' package.json) \
+out=$(DATA_TOOLS_REWRITE_OK=1 jq '.version = "2.0.0"' package.json) \
   && printf '%s\n' "$out" > package.json
 ```
 
@@ -382,20 +382,20 @@ hand ([In-Place Editing](#in-place-editing)).
 jq -r '.version' package.json
 
 # Bump patch version
-out=$(jq '.version |= (split(".") | .[2] = ((.[2] | tonumber) + 1 | tostring) | join("."))' \
+out=$(DATA_TOOLS_REWRITE_OK=1 jq '.version |= (split(".") | .[2] = ((.[2] | tonumber) + 1 | tostring) | join("."))' \
   package.json) \
   && printf '%s\n' "$out" > package.json
 
 # Add a dependency
-out=$(jq '.dependencies["new-package"] = "^2.0.0"' package.json) \
+out=$(DATA_TOOLS_REWRITE_OK=1 jq '.dependencies["new-package"] = "^2.0.0"' package.json) \
   && printf '%s\n' "$out" > package.json
 
 # Remove a dependency
-out=$(jq 'del(.devDependencies["old-package"])' package.json) \
+out=$(DATA_TOOLS_REWRITE_OK=1 jq 'del(.devDependencies["old-package"])' package.json) \
   && printf '%s\n' "$out" > package.json
 
 # Sort dependencies alphabetically
-out=$(jq '.dependencies = (.dependencies | to_entries | sort_by(.key) | from_entries)' \
+out=$(DATA_TOOLS_REWRITE_OK=1 jq '.dependencies = (.dependencies | to_entries | sort_by(.key) | from_entries)' \
   package.json) \
   && printf '%s\n' "$out" > package.json
 ```
@@ -407,11 +407,11 @@ out=$(jq '.dependencies = (.dependencies | to_entries | sort_by(.key) | from_ent
 jq -r '.require.php' composer.json
 
 # Add a requirement
-out=$(jq '.require["vendor/package"] = "^3.0"' composer.json) \
+out=$(DATA_TOOLS_REWRITE_OK=1 jq '.require["vendor/package"] = "^3.0"' composer.json) \
   && printf '%s\n' "$out" > composer.json
 
 # Update autoload namespace
-out=$(jq '.autoload."psr-4"["App\\"] = "src/"' composer.json) \
+out=$(DATA_TOOLS_REWRITE_OK=1 jq '.autoload."psr-4"["App\\"] = "src/"' composer.json) \
   && printf '%s\n' "$out" > composer.json
 ```
 
@@ -422,11 +422,11 @@ out=$(jq '.autoload."psr-4"["App\\"] = "src/"' composer.json) \
 jq -r '.compilerOptions.target' tsconfig.json
 
 # Enable strict mode
-out=$(jq '.compilerOptions.strict = true' tsconfig.json) \
+out=$(DATA_TOOLS_REWRITE_OK=1 jq '.compilerOptions.strict = true' tsconfig.json) \
   && printf '%s\n' "$out" > tsconfig.json
 
 # Add path alias
-out=$(jq '.compilerOptions.paths["@utils/*"] = ["src/utils/*"]' tsconfig.json) \
+out=$(DATA_TOOLS_REWRITE_OK=1 jq '.compilerOptions.paths["@utils/*"] = ["src/utils/*"]' tsconfig.json) \
   && printf '%s\n' "$out" > tsconfig.json
 ```
 

@@ -46,17 +46,17 @@ dasel -i toml -o json 'project["optional-dependencies"]' < pyproject.toml
 
 `--root` prints the whole document with the assignment applied. The key must exist: a missing one ends with `map key not found`. dasel has no in-place option, and a redirect to the input file empties it before dasel reads it. The commands below therefore hold the result in a variable and write it only when dasel succeeded. The file keeps its mode, and a symbolic link stays a link.
 
-The output is in dasel's formatting: comments are gone and TOML keys can change their order, so a one-value change to a hand-maintained file becomes a full-file diff. On such a file, read the value with dasel, change the line by hand and check `git diff --numstat` ([Editing an existing file](../SKILL.md#editing-an-existing-file)). Use the commands below for files with no hand-maintained formatting. The plugin's hook does not see this form, so the choice is yours:
+The output is in dasel's formatting: comments are gone and TOML keys can change their order, so a one-value change to a hand-maintained file becomes a full-file diff. On such a file, read the value with dasel, change the line by hand and check `git diff --numstat` ([Editing an existing file](../SKILL.md#editing-an-existing-file)). Use the commands below for files with no hand-maintained formatting. The plugin's hook denies them without `DATA_TOOLS_REWRITE_OK=1`, which says that the rewrite is intended:
 
 ```bash
 # Set string value
-out=$(dasel -i json --root 'database.host = "localhost"' < config.json) && printf '%s\n' "$out" > config.json
+out=$(DATA_TOOLS_REWRITE_OK=1 dasel -i json --root 'database.host = "localhost"' < config.json) && printf '%s\n' "$out" > config.json
 
 # Set numeric value
-out=$(dasel -i json --root 'database.port = 5432' < config.json) && printf '%s\n' "$out" > config.json
+out=$(DATA_TOOLS_REWRITE_OK=1 dasel -i json --root 'database.port = 5432' < config.json) && printf '%s\n' "$out" > config.json
 
 # Set boolean
-out=$(dasel -i toml --root 'features.experimental = true' < config.toml) && printf '%s\n' "$out" > config.toml
+out=$(DATA_TOOLS_REWRITE_OK=1 dasel -i toml --root 'features.experimental = true' < config.toml) && printf '%s\n' "$out" > config.toml
 ```
 
 ---
@@ -91,14 +91,14 @@ dasel -i yaml -o toml < config.yml
 
 ```bash
 # Re-emits the whole file: only for files without hand-maintained formatting
-out=$(dasel -i json --root 'version = "2.1.0"' < package.json) && printf '%s\n' "$out" > package.json
+out=$(DATA_TOOLS_REWRITE_OK=1 dasel -i json --root 'version = "2.1.0"' < package.json) && printf '%s\n' "$out" > package.json
 ```
 
 ### Updating Docker-Compose (alternative to yq)
 
 ```bash
 # Re-emits the whole file: only for files without hand-maintained formatting
-out=$(dasel -i yaml --root 'services.postgres.image = "postgres:16-alpine"' < docker-compose.yml) && printf '%s\n' "$out" > docker-compose.yml
+out=$(DATA_TOOLS_REWRITE_OK=1 dasel -i yaml --root 'services.postgres.image = "postgres:16-alpine"' < docker-compose.yml) && printf '%s\n' "$out" > docker-compose.yml
 ```
 
 ### TOML Configuration Editing
@@ -109,5 +109,5 @@ dasel -i toml -o yaml 'package.version' < Cargo.toml
 
 # Update pyproject.toml
 # Re-emits the whole file: only for files without hand-maintained formatting
-out=$(dasel -i toml --root 'project.version = "3.0.0"' < pyproject.toml) && printf '%s\n' "$out" > pyproject.toml
+out=$(DATA_TOOLS_REWRITE_OK=1 dasel -i toml --root 'project.version = "3.0.0"' < pyproject.toml) && printf '%s\n' "$out" > pyproject.toml
 ```

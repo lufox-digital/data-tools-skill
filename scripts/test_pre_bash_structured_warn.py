@@ -268,6 +268,92 @@ VERDICT_CASES = [
         "durch",
         "DATA_TOOLS_REWRITE_OK=1 jq . a.json > a.json",
     ),
+    # The same rewrite with the output held in a variable in between.
+    (
+        "jq over a variable into the same file",
+        "DENY",
+        """out=$(jq '.version = "2.0.0"' package.json) && printf '%s\\n' "$out" > package.json""",
+    ),
+    (
+        "jq over a variable, continued line",
+        "DENY",
+        """out=$(jq '.a | .b = 1' a.json) \\\n  && printf '%s\\n' "$out" > a.json""",
+    ),
+    (
+        "dasel over a variable, two lines, echo",
+        "DENY",
+        """out="$(dasel -i toml --root 'a.b = 1' < c.toml)"\necho "${out}" > c.toml""",
+    ),
+    (
+        "variable write-back with the marker",
+        "durch",
+        """out=$(DATA_TOOLS_REWRITE_OK=1 jq '.a = 1' a.json) && printf '%s\\n' "$out" > a.json""",
+    ),
+    (
+        "variable written to another file",
+        "durch",
+        """out=$(jq '.a = 1' a.json) && printf '%s\\n' "$out" > b.json""",
+    ),
+    (
+        "variable from an API client",
+        "durch",
+        """out=$(gh api repos/o/r | jq '.a') && printf '%s\\n' "$out" > a.json""",
+    ),
+    (
+        "API client that sends the file it is saved to",
+        "durch",
+        """out=$(gh api repos/o/r --input a.json | jq '.a') && printf '%s\\n' "$out" > a.json""",
+    ),
+    (
+        "variable read without a write-back",
+        "durch",
+        """v=$(jq -r '.version' package.json) && echo "$v" """,
+    ),
+    (
+        "another variable written to the file",
+        "durch",
+        """v=$(jq -r '.version' a.json); printf '%s\\n' "$body" > a.json""",
+    ),
+    (
+        "variable assigned again before the write",
+        "durch",
+        """v=$(jq . a.json); v='{}'; printf '%s\\n' "$v" > a.json""",
+    ),
+    (
+        "variable write-back, quoted names",
+        "DENY",
+        """out=$(jq 'map(select(.a > 2))' "a.json" 2>/dev/null) && echo "$out" > "a.json" """,
+    ),
+    (
+        "variable write-back, source glued to <",
+        "DENY",
+        """out=$(dasel -i json --root 'a = 1' <a.json) && echo "$out" >a.json""",
+    ),
+    (
+        "file name inside the filter of an API answer",
+        "durch",
+        """c=$(gh api gists/1 | jq -r '.files["a.json"].content') && printf '%s\\n' "$c" > a.json""",
+    ),
+    (
+        "file name as an option value",
+        "durch",
+        """c=$(gh api x | jq -r --arg f a.json '.[$f]'); echo "$c" > a.json""",
+    ),
+    (
+        "variable appended to the file",
+        "durch",
+        """n=$(jq -s length log.jsonl); echo "{\\"id\\":$n}" >> log.jsonl""",
+    ),
+    (
+        "variable written to a longer name",
+        "durch",
+        """v=$(jq . a.json); echo "$v" > a.json.bak""",
+    ),
+    (
+        "file name inside the printed text",
+        "durch",
+        """v=$(jq -r '.version' a.json) && echo "$v > a.json" """,
+    ),
     # Extraction — denied.
     ("grep -oE aus .json", "DENY", """grep -oE '"name": "[^"]+"' pkg.json"""),
     (
@@ -1754,6 +1840,15 @@ TIMED_CASES += [
         "DENY",
         # Whole words: repeated() would cut the last `echo` into the command.
         "$(echo " * (LONG // 7) + "jq '.a = 1' a.json > b.json",
+    ),
+    (
+        "100 KB variable written many times",
+        "durch",
+        "v=$(jq . a.json "
+        + "x " * (LONG // 4)
+        + "); echo "
+        + "$v " * (LONG // 6)
+        + "> b.json",
     ),
     ("100 KB jq >", "durch", repeated("jq > ")),
     ("100 KB offene Heredocs", "durch", repeated("cat <<'A' ")),

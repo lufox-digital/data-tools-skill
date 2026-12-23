@@ -1602,13 +1602,51 @@ REWRITE_ADVICE = (
 )
 
 
+ASSIGNMENT = re.compile(r"\s*(\w+)=(.*)", re.DOTALL)
+OVERWRITTEN_FILE = re.compile(
+    r"""(?<!>)>\s*(["']?)[\w./-]+\.(?:json|jsonl|ya?ml|toml)\1(?!\S)""", re.IGNORECASE
+)
+TRAILING_REDIRECT = re.compile(r"""\s\d*>\s*[^\s'"]+\s*$""")
+WHOLE_SUBSTITUTION = re.compile(r'"?\$\((.*)\)"?[\s\\]*', re.DOTALL)
+
+
+def _writes_back_variable(stmts: list[str]) -> bool:
+    """True for `out=$(jq … f.json) && printf '%s' "$out" > f.json`.
+
+    The variable holds the output of a serializer whose last word is the file,
+    and `echo` or `printf` writes it to the same literal name. A name inside
+    the filter or in an option value is not the file that is read.
+    """
+    held: dict[str, set[str]] = {}
+    for stmt in stmts:
+        if assigned := ASSIGNMENT.fullmatch(stmt):
+            whole = WHOLE_SUBSTITUTION.fullmatch(assigned[2])
+            body = whole[1] if whole else ""
+            held[assigned[1]] = {
+                re.sub(r"""^<?(["']?)(.*)\1$""", r"\2", words[-1])
+                for start, end in _unquoted_stages(body)
+                if _first_command(body[start:end]) in QUERY_TOOLS
+                and (words := TRAILING_REDIRECT.sub("", body[start:end]).split())
+            }
+        elif ECHOES_TEXT.match(stmt):
+            names = (held.get(v, ()) for v in re.findall(r"\$\{?(\w+)", stmt))
+            written = {
+                stmt[start:end].strip("> \t\"'")
+                for start, end in _unquoted_cuts(stmt, OVERWRITTEN_FILE) or []
+            }
+            if written and any(not written.isdisjoint(n) for n in names):
+                return True
+    return False
+
+
 def rewrites_structured(cmd: str) -> bool:
     """True when a statement writes a structured file back through a serializer."""
     if "DATA_TOOLS_REWRITE_OK=1" in cmd:
         return False
-    for stmt in (
-        s for unit in _executable_units(cmd) for s in _unquoted_statements(unit)
-    ):
+    units = [_unquoted_statements(unit) for unit in _executable_units(cmd)]
+    if any(_writes_back_variable(stmts) for stmts in units):
+        return True
+    for stmt in (s for stmts in units for s in stmts):
         if ECHOES_TEXT.match(stmt):
             continue
         if SPONGE_INTO_STRUCTURED_FILE.search(stmt):
