@@ -94,8 +94,10 @@ the whole file in jq's formatting ([Editing an existing file](../SKILL.md#editin
 On a hand-maintained file, read the value with jq and change the line by hand,
 then check `git diff --numstat`. The pattern below is for files with no
 hand-maintained formatting. The plugin's hook denies it without
-`DATA_TOOLS_REWRITE_OK=1`, which says that the rewrite is intended. It writes only when jq succeeded, keeps the mode of the file and writes
-through a symbolic link:
+`DATA_TOOLS_REWRITE_OK=1`, which says that the rewrite is intended. It writes
+only when jq succeeded, keeps the mode of the file and writes through a symbolic
+link. A write that breaks off, for example on a full disk, can still leave a
+damaged file, so keep the file under version control or copy it first:
 
 ```bash
 out=$(DATA_TOOLS_REWRITE_OK=1 jq '.version = "2.0.0"' package.json) \

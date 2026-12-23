@@ -92,7 +92,7 @@ A serializer writes the whole document back in its own formatting: indentation, 
 2. Change that line with an exact-match edit (editor or edit tool), not by re-emitting the file.
 3. Parse the file again (`jq empty f.json`, `yq '.' f.yml > /dev/null`) and check the diff is the size you meant: `git diff --numstat -- <file>`.
 
-The plugin's hook denies the shell forms `yq -i`, `jq`/`yq`/`dasel … > file.json|yaml|toml` and `sponge` into such a file, and `out=$(jq … f.json) && printf … "$out" > f.json` ([details](references/enforcement-hook.md#serializer-write-back)); it does not see `dasel put -f` (dasel 2) or a script's `json.dump()`. A file with no hand-maintained formatting (a generated lock or cache) may be re-emitted whole: use the [write-back form that never empties the file](references/jq-cookbook.md#in-place-editing), which carries `DATA_TOOLS_REWRITE_OK=1`.
+The plugin's hook denies the shell forms `yq -i`, `jq`/`yq`/`dasel … > file.json|yaml|toml` and `sponge` into such a file, and `out=$(jq … f.json) && printf … "$out" > f.json` ([details](references/enforcement-hook.md#serializer-write-back)); it does not see `dasel put -f` (dasel 2) or a script's `json.dump()`. A file with no hand-maintained formatting (a generated lock or cache) may be re-emitted whole: use the [write-back form](references/jq-cookbook.md#in-place-editing), which writes only when the tool succeeded and carries `DATA_TOOLS_REWRITE_OK=1`. A write that breaks off (full disk) can still leave a damaged file: keep it under version control or copy it first.
 
 ---
 

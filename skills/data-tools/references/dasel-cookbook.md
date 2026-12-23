@@ -44,7 +44,7 @@ dasel -i toml -o json 'project["optional-dependencies"]' < pyproject.toml
 
 ## Changing a Value
 
-`--root` prints the whole document with the assignment applied. The key must exist: a missing one ends with `map key not found`. dasel has no in-place option, and a redirect to the input file empties it before dasel reads it. The commands below therefore hold the result in a variable and write it only when dasel succeeded. The file keeps its mode, and a symbolic link stays a link.
+`--root` prints the whole document with the assignment applied. The key must exist: a missing one ends with `map key not found`. dasel has no in-place option, and a redirect to the input file empties it before dasel reads it. The commands below therefore hold the result in a variable and write it only when dasel succeeded. The file keeps its mode, and a symbolic link stays a link. A write that breaks off, for example on a full disk, can still leave a damaged file, so keep the file under version control or copy it first.
 
 The output is in dasel's formatting: comments are gone and TOML keys can change their order, so a one-value change to a hand-maintained file becomes a full-file diff. On such a file, read the value with dasel, change the line by hand and check `git diff --numstat` ([Editing an existing file](../SKILL.md#editing-an-existing-file)). Use the commands below for files with no hand-maintained formatting. The plugin's hook denies them without `DATA_TOOLS_REWRITE_OK=1`, which says that the rewrite is intended:
 
