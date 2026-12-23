@@ -1009,6 +1009,11 @@ VERDICT_CASES = [
     ("dasel 3 $root.name", "durch", """dasel -i json '$root.a' < a.json | grep -o x"""),
     ("dasel 3 --root", "DENY", """dasel -i json --root 'a' < a.json | grep -o x"""),
     (
+        "dasel 3 quoted --root",
+        "DENY",
+        """dasel -i json '--root' 'a' < a.json | grep -o x""",
+    ),
+    (
         "dasel 3 --root=true",
         "DENY",
         """dasel -i json --root=true 'a' < a.json | grep -o x""",

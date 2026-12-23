@@ -71,8 +71,9 @@ formatting, such as a generated lock or cache. `docs/ARCHITECTURE.md` in the
 repository lists the exact matching rules.
 
 The hook sees shell commands only. `dasel put -f` (dasel 2) writes the file itself, and a
-script's `json.dump()` or `yaml.dump()` is invisible to it; the same rule
-applies to both.
+script's `json.dump()` or `yaml.dump()` is invisible to it, and so is output held
+in a variable first (`out=$(jq … f.json) && printf '%s\n' "$out" > f.json`); the
+same rule applies to all of them.
 
 ## What it deliberately lets through
 

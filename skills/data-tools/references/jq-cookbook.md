@@ -89,22 +89,22 @@ jq '[.items[].price] | add' cart.json
 
 ## In-Place Editing
 
-jq does not support in-place editing natively. Writing its output back, through
-a temp file or `sponge`, re-emits the whole file in jq's formatting, so the
-plugin's hook denies both forms ([Editing an existing file](../SKILL.md#editing-an-existing-file)).
+jq does not support in-place editing natively. Writing its output back re-emits
+the whole file in jq's formatting ([Editing an existing file](../SKILL.md#editing-an-existing-file)).
 On a hand-maintained file, read the value with jq and change the line by hand,
-then check `git diff --numstat`. The patterns below are for files with no
-hand-maintained formatting, with `DATA_TOOLS_REWRITE_OK=1` in the command:
+then check `git diff --numstat`. The pattern below is for files with no
+hand-maintained formatting; the plugin's hook does not see it, so the choice is
+yours. It writes only when jq succeeded, keeps the mode of the file and writes
+through a symbolic link:
 
 ```bash
-# Safe in-place edit with temp file
-jq '.version = "2.0.0"' package.json > package.json.tmp && mv package.json.tmp package.json
-
-# Or with sponge (from moreutils)
-jq '.version = "2.0.0"' package.json | sponge package.json
+out=$(jq '.version = "2.0.0"' package.json) \
+  && printf '%s\n' "$out" > package.json
 ```
 
-> **Note:** `sponge` requires the `moreutils` package (`apt install moreutils` / `brew install moreutils`).
+`jq … file > file` empties the file before jq reads it, `jq … file | sponge file`
+empties it when jq fails, and `mv file.tmp file` replaces a symbolic link and the
+mode of the file.
 
 ---
 
@@ -382,20 +382,22 @@ hand ([In-Place Editing](#in-place-editing)).
 jq -r '.version' package.json
 
 # Bump patch version
-jq '.version |= (split(".") | .[2] = ((.[2] | tonumber) + 1 | tostring) | join("."))' \
-  package.json > package.json.tmp && mv package.json.tmp package.json
+out=$(jq '.version |= (split(".") | .[2] = ((.[2] | tonumber) + 1 | tostring) | join("."))' \
+  package.json) \
+  && printf '%s\n' "$out" > package.json
 
 # Add a dependency
-jq '.dependencies["new-package"] = "^2.0.0"' package.json > package.json.tmp \
-  && mv package.json.tmp package.json
+out=$(jq '.dependencies["new-package"] = "^2.0.0"' package.json) \
+  && printf '%s\n' "$out" > package.json
 
 # Remove a dependency
-jq 'del(.devDependencies["old-package"])' package.json > package.json.tmp \
-  && mv package.json.tmp package.json
+out=$(jq 'del(.devDependencies["old-package"])' package.json) \
+  && printf '%s\n' "$out" > package.json
 
 # Sort dependencies alphabetically
-jq '.dependencies = (.dependencies | to_entries | sort_by(.key) | from_entries)' \
-  package.json > package.json.tmp && mv package.json.tmp package.json
+out=$(jq '.dependencies = (.dependencies | to_entries | sort_by(.key) | from_entries)' \
+  package.json) \
+  && printf '%s\n' "$out" > package.json
 ```
 
 ### Read and Update composer.json
@@ -405,12 +407,12 @@ jq '.dependencies = (.dependencies | to_entries | sort_by(.key) | from_entries)'
 jq -r '.require.php' composer.json
 
 # Add a requirement
-jq '.require["vendor/package"] = "^3.0"' composer.json > composer.json.tmp \
-  && mv composer.json.tmp composer.json
+out=$(jq '.require["vendor/package"] = "^3.0"' composer.json) \
+  && printf '%s\n' "$out" > composer.json
 
 # Update autoload namespace
-jq '.autoload."psr-4"["App\\"] = "src/"' composer.json > composer.json.tmp \
-  && mv composer.json.tmp composer.json
+out=$(jq '.autoload."psr-4"["App\\"] = "src/"' composer.json) \
+  && printf '%s\n' "$out" > composer.json
 ```
 
 ### Read and Update tsconfig.json
@@ -420,12 +422,12 @@ jq '.autoload."psr-4"["App\\"] = "src/"' composer.json > composer.json.tmp \
 jq -r '.compilerOptions.target' tsconfig.json
 
 # Enable strict mode
-jq '.compilerOptions.strict = true' tsconfig.json > tsconfig.json.tmp \
-  && mv tsconfig.json.tmp tsconfig.json
+out=$(jq '.compilerOptions.strict = true' tsconfig.json) \
+  && printf '%s\n' "$out" > tsconfig.json
 
 # Add path alias
-jq '.compilerOptions.paths["@utils/*"] = ["src/utils/*"]' tsconfig.json > tsconfig.json.tmp \
-  && mv tsconfig.json.tmp tsconfig.json
+out=$(jq '.compilerOptions.paths["@utils/*"] = ["src/utils/*"]' tsconfig.json) \
+  && printf '%s\n' "$out" > tsconfig.json
 ```
 
 ---

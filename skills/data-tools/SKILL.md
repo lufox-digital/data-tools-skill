@@ -92,7 +92,7 @@ A serializer writes the whole document back in its own formatting: indentation, 
 2. Change that line with an exact-match edit (editor or edit tool), not by re-emitting the file.
 3. Parse the file again (`jq empty f.json`, `yq '.' f.yml > /dev/null`) and check the diff is the size you meant: `git diff --numstat -- <file>`.
 
-The plugin's hook denies the shell forms `yq -i`, `jq`/`yq`/`dasel … > file.json|yaml|toml` and `sponge` into such a file ([details](references/enforcement-hook.md#serializer-write-back)); it does not see `dasel put -f` (dasel 2) or a script's `json.dump()`. A file with no hand-maintained formatting (a generated lock or cache) may be re-emitted whole: put `DATA_TOOLS_REWRITE_OK=1` in that command.
+The plugin's hook denies the shell forms `yq -i`, `jq`/`yq`/`dasel … > file.json|yaml|toml` and `sponge` into such a file ([details](references/enforcement-hook.md#serializer-write-back)); it does not see `dasel put -f` (dasel 2), a script's `json.dump()` or output held in a variable first. A file with no hand-maintained formatting (a generated lock or cache) may be re-emitted whole. Use the [write-back form that never empties the file](references/jq-cookbook.md#in-place-editing); for the denied forms put `DATA_TOOLS_REWRITE_OK=1` in that command.
 
 ---
 

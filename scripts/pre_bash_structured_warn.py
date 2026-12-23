@@ -1000,7 +1000,7 @@ def _dasel_prints_document(word: str) -> bool:
     `--root` prints the document whatever the selector is, and a variable can
     hold a file (`--var x=json:file:./a.json '$x'`).
     """
-    return word.partition("=")[0] == "--root" or ":file:" in word
+    return word.strip("'\"").partition("=")[0] == "--root" or ":file:" in word
 
 
 def _queried_by_parser(stage: str) -> bool:

@@ -102,7 +102,7 @@
         "Uses dasel to read and verify the value",
         "Does not re-emit the file through dasel; checks the diff is one changed line",
         "Targets the correct path project.version",
-        "Does not use sed or text manipulation on TOML"
+        "Does not read, parse or re-emit the TOML with grep, sed or awk; an exact edit of the one version line with an editor or edit tool is allowed"
       ]
     },
     {
