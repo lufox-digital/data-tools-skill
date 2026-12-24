@@ -83,26 +83,26 @@
       "id": 7,
       "eval_name": "toml-read-with-dasel",
       "prompt": "Read the package version from Cargo.toml. The file has [package] section with name and version fields.",
-      "expected_output": "A dasel command to read the TOML field: dasel -f Cargo.toml '.package.version'",
+      "expected_output": "A dasel command to read the TOML field: dasel -i toml -o yaml 'package.version' < Cargo.toml",
       "files": [],
       "assertions": [
-        "Uses dasel (not grep, sed, or jq) for TOML",
-        "Accesses the correct path .package.version",
-        "Does not attempt to use jq or yq on TOML format",
-        "Command is syntactically valid dasel"
+        "Uses dasel or yq (not grep, sed, or jq) for TOML",
+        "Accesses the correct path package.version",
+        "Does not attempt to use jq on TOML format",
+        "Command is syntactically valid"
       ]
     },
     {
       "id": 8,
       "eval_name": "toml-write-with-dasel",
       "prompt": "Update the version in pyproject.toml from 1.0.0 to 2.0.0. The version is at .project.version.",
-      "expected_output": "A dasel put command: dasel put -f pyproject.toml -t string -v '2.0.0' '.project.version'",
+      "expected_output": "Reads the value with dasel (dasel -i toml -o yaml 'project.version' < pyproject.toml), changes that one line with an exact edit, parses the file again and checks git diff --numstat.",
       "files": [],
       "assertions": [
-        "Uses dasel put for TOML editing",
-        "Specifies -t string for the value type",
-        "Targets the correct path .project.version",
-        "Does not use sed or text manipulation on TOML"
+        "Uses dasel to read and verify the value",
+        "Does not re-emit the file through dasel; checks the diff is one changed line",
+        "Targets the correct path project.version",
+        "Does not read, parse or re-emit the TOML with grep, sed or awk; an exact edit of the one version line with an editor or edit tool is allowed"
       ]
     },
     {
@@ -187,11 +187,11 @@
       "id": 15,
       "eval_name": "dasel-format-conversion",
       "prompt": "Convert a JSON configuration file (config.json) to YAML format using command-line tools.",
-      "expected_output": "Uses dasel or yq for format conversion: dasel -f config.json -w yaml or yq -P config.json",
+      "expected_output": "Uses dasel or yq for format conversion: dasel -i json -o yaml < config.json or yq -P config.json",
       "files": [],
       "assertions": [
         "Uses dasel or yq for conversion (not manual reformatting)",
-        "Specifies correct output format flag (-w yaml or -o yaml or -P)",
+        "Specifies correct output format flag (-o yaml or -P)",
         "Does not use echo/printf/sed for format conversion",
         "Command produces valid YAML output"
       ]
@@ -229,7 +229,7 @@
       "expected_output": "Recommends dasel or format-specific tools: dasel for TOML, jq for JSON, yq for YAML.",
       "files": [],
       "assertions": [
-        "Recommends dasel for TOML (jq/yq cannot handle TOML)",
+        "Recommends dasel (or yq) for TOML (jq cannot read TOML)",
         "Recommends jq (or dasel) for JSON",
         "Recommends yq (or dasel) for YAML",
         "Does not recommend grep, sed, or awk for any format"
@@ -304,11 +304,11 @@
       "id": 24,
       "eval_name": "xml-read-with-dasel",
       "prompt": "Read the project version from a Maven pom.xml file. The version is at .project.version.",
-      "expected_output": "A dasel command: dasel -f pom.xml '.project.version'",
+      "expected_output": "A dasel command: dasel -i xml -o yaml 'project.version' < pom.xml",
       "files": [],
       "assertions": [
         "Uses dasel for XML reading (not grep or xmllint with xpath)",
-        "Targets the correct path .project.version",
+        "Targets the correct path project.version",
         "Does not use grep or regex to parse XML",
         "Command is syntactically valid dasel"
       ]

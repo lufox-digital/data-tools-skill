@@ -26,7 +26,7 @@ For the general legacy-tool → modern-tool comparison (`grep`→`rg`,
 `find`→`fd`, `cat`→`bat`, ...), see
 [the cli-tools skill's table](https://github.com/lufox-digital/coding_agent_cli_toolset/blob/main/skills/cli-tools/SKILL.md#preferred-modern-tools).
 
-**Convert:** `dasel -w FORMAT` or `yq -o FORMAT`.
+**Convert:** `dasel -i FORMAT -o FORMAT < FILE` or `yq -o FORMAT`.
 
 ### jq -- JSON (no in-place)
 
@@ -47,13 +47,15 @@ yq '.jobs[].name' .gitlab-ci.yml
 yq -o json config.yml
 ```
 
-### dasel -- TOML (only native tool) / XML (or `xmlstarlet` for XPath) / Universal auto-detect
+### dasel 3 -- TOML / XML (or `xmlstarlet` for XPath) / Conversion
 
 ```bash
-dasel -f Cargo.toml '.package.version'
-dasel -f pyproject.toml '.project.dependencies'
-dasel -f input.json -w yaml
+dasel -i toml -o yaml 'package.version' < Cargo.toml
+dasel -i toml -o json 'project.dependencies' < pyproject.toml
+dasel -i json -o yaml < input.json
 ```
+
+The commands need dasel 3: it reads stdin, `-i` names the input format, and a selector has no leading dot. A top-level `version` is read as `$root.version`, a key with a hyphen in brackets: `$root["build-system"]` ([cookbook](references/dasel-cookbook.md#basic-usage)). dasel 2 has other options; if `dasel version` prints no 3.x number, it is not dasel 3.
 
 ### qsv -- CSV / TSV
 
@@ -84,13 +86,13 @@ gh pr list --json number,title --jq '.[] | [.number, .title] | @tsv'
 
 ## Editing an existing file
 
-A serializer writes the whole document back in its own formatting: indentation, blank lines, key order, quoting. `jq … > file.json`, `yq -i`, `dasel put -f` and a script's `json.dump()` or `yaml.dump()` all do that, so a one-value change to a hand-maintained file becomes a full-file diff.
+A serializer writes the whole document back in its own formatting: indentation, blank lines, key order, quoting. `jq … > file.json`, `yq -i`, `dasel --root … > file.toml` and a script's `json.dump()` or `yaml.dump()` all do that, so a one-value change to a hand-maintained file becomes a full-file diff.
 
 1. Find the value with the parser: `yq '.services.app.image' docker-compose.yml`.
 2. Change that line with an exact-match edit (editor or edit tool), not by re-emitting the file.
 3. Parse the file again (`jq empty f.json`, `yq '.' f.yml > /dev/null`) and check the diff is the size you meant: `git diff --numstat -- <file>`.
 
-The plugin's hook denies the shell forms `yq -i`, `jq`/`yq`/`dasel … > file.json|yaml|toml` and `sponge` into such a file ([details](references/enforcement-hook.md#serializer-write-back)); it does not see `dasel put -f` or a script's `json.dump()`. A file with no hand-maintained formatting (a generated lock or cache) may be re-emitted whole: put `DATA_TOOLS_REWRITE_OK=1` in that command.
+The plugin's hook denies the shell forms `yq -i`, `jq`/`yq`/`dasel … > file.json|yaml|toml` and `sponge` into such a file, and `out=$(jq … f.json) && printf … "$out" > f.json` ([details](references/enforcement-hook.md#serializer-write-back)); it does not see `dasel put -f` (dasel 2) or a script's `json.dump()`. A file with no hand-maintained formatting (a generated lock or cache) may be re-emitted whole: use the [write-back form](references/jq-cookbook.md#in-place-editing), which writes only when the tool succeeded and carries `DATA_TOOLS_REWRITE_OK=1`. A write that breaks off (full disk) can still leave a damaged file: commit or copy the file before the write.
 
 ---
 

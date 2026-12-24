@@ -931,7 +931,26 @@ VALUE_OPTIONS = {
         "-I": 1,
         "--indent": 1,
     },
-    "dasel": {"-f": 1, "--file": 1, "-r": 1, "--read": 1, "-w": 1, "--write": 1},
+    "dasel": {
+        # dasel 2
+        "-f": 1,
+        "--file": 1,
+        "-r": 1,
+        "--read": 1,
+        "-w": 1,
+        "--write": 1,
+        # dasel 3
+        "-i": 1,
+        "--in": 1,
+        "-o": 1,
+        "--out": 1,
+        "--var": 1,
+        "--rw-flag": 1,
+        "--read-flag": 1,
+        "--write-flag": 1,
+        "-c": 1,
+        "--config": 1,
+    },
 }
 YQ_SUBCOMMANDS = frozenset({"e", "eval", "ea", "eval-all"})
 # A command substitution in the stage can hand a file's text to the filter
@@ -975,6 +994,25 @@ def _reads_raw_text(word: str) -> bool:
     )
 
 
+def _dasel_prints_document(word: str) -> bool:
+    """A dasel 3 option that prints the whole document or loads a file.
+
+    `--root` prints the document whatever the selector is, and a variable can
+    hold a file (`--var x=json:file:./a.json '$x'`).
+    """
+    return word.strip("'\"").partition("=")[0] == "--root" or ":file:" in word
+
+
+def _selects_part(tool: str, found: str | None) -> bool:
+    """True for a single-quoted filter that is neither the identity nor a file."""
+    if found is None or not (found.startswith("'") and found.endswith("'")):
+        return False
+    body = found.strip("'").strip()
+    if body in ("", ".") or (tool == "dasel" and body in ("$root", "$this")):
+        return False
+    return not re.search(STRUCT, found, re.IGNORECASE)
+
+
 def _queried_by_parser(stage: str) -> bool:
     """True when the stage's command is a query tool with a single-quoted filter.
 
@@ -998,15 +1036,9 @@ def _queried_by_parser(stage: str) -> bool:
             return False
         if tool == "jq" and any(_reads_raw_text(w) for w in words[index + 1 :]):
             return False
-        found = _filter_of(tool, words[index + 1 :])
-        body = found.strip("'").strip() if found else ""
-        return (
-            found is not None
-            and found.startswith("'")
-            and found.endswith("'")
-            and body not in ("", ".")
-            and not re.search(STRUCT, found, re.IGNORECASE)
-        )
+        if tool == "dasel" and any(map(_dasel_prints_document, words[index + 1 :])):
+            return False
+        return _selects_part(tool, _filter_of(tool, words[index + 1 :]))
     return False
 
 
@@ -1571,13 +1603,51 @@ REWRITE_ADVICE = (
 )
 
 
+ASSIGNMENT = re.compile(r"\s*(\w+)=(.*)", re.DOTALL)
+OVERWRITTEN_FILE = re.compile(
+    r"""(?<!>)>\s*(["']?)[\w./-]+\.(?:json|jsonl|ya?ml|toml)\1(?!\S)""", re.IGNORECASE
+)
+TRAILING_REDIRECT = re.compile(r"""\s\d*>\s*[^\s'"]+\s*$""")
+WHOLE_SUBSTITUTION = re.compile(r'"?\$\((.*)\)"?[\s\\]*', re.DOTALL)
+
+
+def _writes_back_variable(stmts: list[str]) -> bool:
+    """True for `out=$(jq … f.json) && printf '%s' "$out" > f.json`.
+
+    The variable holds the output of a serializer whose last word is the file,
+    and `echo` or `printf` writes it to the same literal name. A name inside
+    the filter or in an option value is not the file that is read.
+    """
+    held: dict[str, set[str]] = {}
+    for stmt in stmts:
+        if assigned := ASSIGNMENT.fullmatch(stmt):
+            whole = WHOLE_SUBSTITUTION.fullmatch(assigned[2])
+            body = whole[1] if whole else ""
+            held[assigned[1]] = {
+                re.sub(r"""^<?(["']?)(.*)\1$""", r"\2", words[-1])
+                for start, end in _unquoted_stages(body)
+                if _first_command(body[start:end]) in QUERY_TOOLS
+                and (words := TRAILING_REDIRECT.sub("", body[start:end]).split())
+            }
+        elif ECHOES_TEXT.match(stmt):
+            names = (held.get(v, ()) for v in re.findall(r"\$\{?(\w+)", stmt))
+            written = {
+                stmt[start:end].strip("> \t\"'")
+                for start, end in _unquoted_cuts(stmt, OVERWRITTEN_FILE) or []
+            }
+            if written and any(not written.isdisjoint(n) for n in names):
+                return True
+    return False
+
+
 def rewrites_structured(cmd: str) -> bool:
     """True when a statement writes a structured file back through a serializer."""
     if "DATA_TOOLS_REWRITE_OK=1" in cmd:
         return False
-    for stmt in (
-        s for unit in _executable_units(cmd) for s in _unquoted_statements(unit)
-    ):
+    units = [_unquoted_statements(unit) for unit in _executable_units(cmd)]
+    if any(_writes_back_variable(stmts) for stmts in units):
+        return True
+    for stmt in (s for stmts in units for s in stmts):
         if ECHOES_TEXT.match(stmt):
             continue
         if SPONGE_INTO_STRUCTURED_FILE.search(stmt):
