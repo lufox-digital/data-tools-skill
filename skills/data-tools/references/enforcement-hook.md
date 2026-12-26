@@ -88,12 +88,12 @@ Each of these was a false positive first, then a rule:
   is judged as if this stage were not there, so `… | cut -c1-80 | awk '{print
   $2}'` stays denied. Three spellings count: `cut -c1-N`, `cut -c-N` and
   `cut --characters=1-N`, without quotes and with nothing else in the stage. A
-  redirection, a `\` line continuation, a closing quote (`ssh host "… | cut
-  -c1-160"`) or a backtick directly after the range keeps the command denied. A
-  field of 80 or more characters, such as a SHA-512 sum, is not recognised as
-  one. A shorter range stays denied, because it can be a field: `cut -c1-36`
-  reads a UUID from the first column of a CSV. A range that starts later (`cut
-  -c10-80`) stays denied too.
+  redirection, a `\` line continuation or a closing quote (`ssh host "… | cut
+  -c1-160"`) directly after the range keeps the command denied. A field of
+  80 or more characters, such as a SHA-512 sum, is not recognised as one. A
+  shorter range stays denied, because it can be a field: `cut -c1-36` reads a
+  UUID from the first column of a CSV. A range that starts later (`cut -c10-80`)
+  stays denied too.
 - A `.jsonl` read on one line and a `.txt` grep on the next — the check is scoped
   per statement, not per tool call, so two unrelated statements are judged
   separately.

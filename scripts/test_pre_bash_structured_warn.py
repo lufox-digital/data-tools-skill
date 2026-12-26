@@ -427,6 +427,11 @@ VERDICT_CASES = [
         "grep 'bob@example.org' users.csv | cut -c1-36",
     ),
     (
+        "cut -c1-036 sind 36 Zeichen",
+        "DENY",
+        "grep 'bob@example.org' users.csv | cut -c1-036",
+    ),
+    (
         "cut -c1-64 liest eine SHA-256-Summe",
         "DENY",
         "grep 'app.tar' sums.csv | cut -c1-64",

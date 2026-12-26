@@ -257,7 +257,7 @@ NON_COSMETIC_SINK = r"\|\s*(awk|cut|head\s+-1|tail\s+-1)\b"
 # f.json | cut -c1-80 | awk …` stays denied. A shorter range can be a field, such
 # as a UUID or a SHA-256 sum in the first column of a CSV.
 SHORTENING_CUT = re.compile(
-    r"(?<!\|)\|\s*cut\s+(?:-c\s*|--characters[=\s]\s*)1?-(?:[89]\d|\d{3,})(?=\s*(?:$|[|;&)}\n]))"
+    r"(?<!\|)\|\s*cut\s+(?:-c\s*|--characters[=\s]\s*)1?-(?:[89]\d|[1-9]\d{2,})(?=\s*(?:$|[|;&)}\n]))"
 )
 
 # What `[^|;&]*` could not cross in the patterns these scans replace: the
