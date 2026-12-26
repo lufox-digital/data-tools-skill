@@ -437,6 +437,21 @@ VERDICT_CASES = [
         "grep 'app.tar' sums.csv | cut -c1-64",
     ),
     (
+        "cut -c1-N mit &> schreibt in eine Datei",
+        "DENY",
+        "grep x a.json | cut -c1-160 &> /tmp/hits.txt",
+    ),
+    (
+        "cut -c1-N vor jq schreibt die API-Antwort nicht direkt",
+        "DENY",
+        "gh api repos/o/r/pulls | cut -c1-200 | jq . > prs.json",
+    ),
+    (
+        "cut -c1-N vor einem Hintergrundjob",
+        "durch",
+        "grep x a.json | cut -c1-160 & wait",
+    ),
+    (
         "cut -c10-N schneidet einen Wert aus",
         "DENY",
         "grep '\"name\"' pkg.json | cut -c10-80",
