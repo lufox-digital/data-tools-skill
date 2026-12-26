@@ -252,6 +252,14 @@ WORD_CHAR = re.compile(r"\w")
 # filter. `grep -n … | cut -d: -f2` is still extraction and stays denied.
 NON_COSMETIC_SINK = r"\|\s*(awk|cut|head\s+-1|tail\s+-1)\b"
 
+# A `cut` that keeps the first 80 or more characters (`cut -c1-160`) shortens the
+# display, so the stage is removed and the rest is judged without it: `grep …
+# f.json | cut -c1-80 | awk …` stays denied. A shorter range can be a field, such
+# as a UUID or a SHA-256 sum in the first column of a CSV.
+SHORTENING_CUT = re.compile(
+    r"(?<!\|)\|\s*cut\s+(?:-c\s*|--characters[=\s]\s*)1?-(?:[89]\d|[1-9]\d{2,})(?=\s*(?:$|&(?!>)|[|;)}\n]))"
+)
+
 # What `[^|;&]*` could not cross in the patterns these scans replace: the
 # stages of a pipeline, and the parts around `;` and a single `&`.
 STAGE_BREAK = re.compile(r"[|;&]")
@@ -1380,6 +1388,7 @@ def extracts_from_structured(cmd: str) -> bool:
     """
     fds: set[str] = set()
     for unit in _executable_units(cmd):
+        unit = SHORTENING_CUT.sub(" ", unit)
         stmts = STATEMENT_SPLIT.split(unit)
         arms = _arm_starts(unit, stmts)
         for stmt, inherited in zip(stmts, _inherited_input(stmts, fds, arms)):

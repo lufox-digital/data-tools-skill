@@ -399,6 +399,68 @@ VERDICT_CASES = [
         "DENY",
         "grep -n 'name' pkg.json | cut -d: -f2",
     ),
+    # cut -c1-N shortens the line for display; both commands were refused in a
+    # session that only looked for the places a name is used.
+    (
+        "cut -c1-N kuerzt nur die Zeile",
+        "durch",
+        "git grep -n -i 'hooks.json' origin/main -- . | cut -c1-260 | head -30",
+    ),
+    (
+        "cut -c1-N hinter --include=*.yml",
+        "durch",
+        "grep -rn 'hookshot' . --include='*.yml' --include='*.md' | cut -c1-160",
+    ),
+    (
+        "cut -c-N und cut --characters=1-N",
+        "durch",
+        "grep x a.json | cut -c-80; grep x a.json | cut --characters=1-80",
+    ),
+    (
+        "cut -c1-N verdeckt kein awk dahinter",
+        "DENY",
+        "grep '\"name\"' pkg.json | cut -c1-80 | awk '{print $2}'",
+    ),
+    (
+        "cut -c1-36 liest die erste CSV-Spalte",
+        "DENY",
+        "grep 'bob@example.org' users.csv | cut -c1-36",
+    ),
+    (
+        "cut -c1-036 sind 36 Zeichen",
+        "DENY",
+        "grep 'bob@example.org' users.csv | cut -c1-036",
+    ),
+    (
+        "cut -c1-64 liest eine SHA-256-Summe",
+        "DENY",
+        "grep 'app.tar' sums.csv | cut -c1-64",
+    ),
+    (
+        "cut -c1-N mit &> schreibt in eine Datei",
+        "DENY",
+        "grep x a.json | cut -c1-160 &> /tmp/hits.txt",
+    ),
+    (
+        "cut -c1-N vor jq schreibt die API-Antwort nicht direkt",
+        "DENY",
+        "gh api repos/o/r/pulls | cut -c1-200 | jq . > prs.json",
+    ),
+    (
+        "cut -c1-N vor einem Hintergrundjob",
+        "durch",
+        "grep x a.json | cut -c1-160 & wait",
+    ),
+    (
+        "cut -c10-N schneidet einen Wert aus",
+        "DENY",
+        "grep '\"name\"' pkg.json | cut -c10-80",
+    ),
+    (
+        "cut -c1-N,M-O ist kein reines Kuerzen",
+        "DENY",
+        "grep '\"name\"' pkg.json | cut -c1-5,10-20",
+    ),
     # Statement scoping: the .jsonl read and the .txt grep are separate statements.
     (
         "zwei Anweisungen, nur .txt extrahiert",
