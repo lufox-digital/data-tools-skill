@@ -319,6 +319,78 @@ VERDICT_CASES = [
         "durch",
         """v=$(jq . a.json); v='{}'; printf '%s\\n' "$v" > a.json""",
     ),
+    # The script of "bash -c" is read statement by statement, not as one text.
+    (
+        "bash -c: jq read, then another command writes the file",
+        "durch",
+        """bash -c 'jq -r .a p.json; gh api repos/o/r > p.json'""",
+    ),
+    (
+        "bash -c with escaped quotes, in a loop",
+        "durch",
+        r"""bash -c 'for n in 1 2; do gh api x/$n > p.json; jq -r '\''.a|.b'\'' p.json; done; gh api y > p.json'""",
+    ),
+    (
+        "sh -ec with a double-quoted script",
+        "durch",
+        """sh -ec "jq -r .a p.json; gh api repos/o/r > p.json" """,
+    ),
+    (
+        "bash -c: rewrite in the script",
+        "DENY",
+        r"""bash -c 'echo x; jq '\''.a = 1'\'' p.json > p.json'""",
+    ),
+    (
+        "bash -c in bash -c: rewrite in the inner script",
+        "DENY",
+        """bash -c "bash -c 'jq .a p.json > p.json'" """,
+    ),
+    (
+        "bash -c: rewrite into the redirect outside the script",
+        "DENY",
+        """bash -c 'jq . p.json' > p.json""",
+    ),
+    (
+        "bash -c after another statement: rewrite in the script",
+        "DENY",
+        """cd /x && bash -c 'jq . p.json > p.json'""",
+    ),
+    # Forms of the call that are judged as one text.
+    (
+        "bash -c with an option before the script",
+        "DENY",
+        """bash -c -e 'jq .a=1 a.json > a.json'""",
+    ),
+    (
+        "bash -c with arguments for the script",
+        "DENY",
+        """bash -c 'yq "$@"' _ -i config.yaml""",
+    ),
+    (
+        "bash -c with an escaped $ in double quotes",
+        "DENY",
+        r"""bash -c "out=\$(jq . p.json); printf '%s' \"\$out\" > p.json" """,
+    ),
+    (
+        "bash -c in bash -c: exported variable written back",
+        "DENY",
+        r"""bash -c "out=\$(jq . p.json); export out; bash -c 'echo \"\$out\" > p.json'" """,
+    ),
+    (
+        "bash -c with a redirected group, then mv",
+        "DENY",
+        """bash -c '{ jq . p.json; } > tmp.json && mv tmp.json p.json'""",
+    ),
+    (
+        "bash -c with a redirected loop, then mv",
+        "DENY",
+        """bash -c 'for f in a; do jq . p.json; done > tmp.json && mv tmp.json p.json'""",
+    ),
+    (
+        "bash -c writes a variable that the caller filled",
+        "DENY",
+        """out=$(jq . p.json); export out; bash -c 'echo "$out" > p.json'""",
+    ),
     (
         "variable write-back, quoted names",
         "DENY",
@@ -1913,6 +1985,16 @@ TIMED_CASES += [
         + "> b.json",
     ),
     ("100 KB jq >", "durch", repeated("jq > ")),
+    (
+        "1 MB word, then a rewrite",
+        "DENY",
+        "echo " + "x" * 1_000_000 + "; yq -i .a=1 config.yaml",
+    ),
+    (
+        "1 MB script of bash -c with a rewrite",
+        "DENY",
+        "bash -c 'echo " + "x" * 1_000_000 + "; yq -i .a=1 config.yaml'",
+    ),
     ("100 KB offene Heredocs", "durch", repeated("cat <<'A' ")),
     (
         "100 KB Heredocs mit verschiedenen Begrenzern",

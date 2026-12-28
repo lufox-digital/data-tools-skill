@@ -36,6 +36,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import sys
 import tempfile
 
@@ -1649,11 +1650,75 @@ def _writes_back_variable(stmts: list[str]) -> bool:
     return False
 
 
+# `bash -c ` at the start of a statement, with other one-letter options in the
+# same word (`sh -ec `) and a path in front. Checked before shlex splits a word,
+# because shlex reads a long statement slowly.
+SHELL_SCRIPT_CALL = re.compile(r"\s*(?:\S*/)?(?:bash|dash|ksh|sh|zsh)\s+-[a-z]*c\s")
+SHELL_SCRIPT_MAX = 20_000
+# The redirect of a group or a loop: `{ jq …; } > f`, `done > f`. The split into
+# statements separates the `jq` from such a redirect.
+COMPOUND_REDIRECT = re.compile(r"(?:[})]|\b(?:done|fi|esac))\s*[0-9&]*>")
+
+
+def _shell_script(stmt: str) -> str | None:
+    """The script of a statement that is only `bash -c '<script>'`, else None.
+
+    None also for a call that this check cannot take apart safely: more words
+    after the script (they are its arguments), a pipe or redirect outside of it,
+    a group with a redirect inside of it, an escaped `$` or backtick (in double
+    quotes the shell removes that backslash, shlex keeps it), or a very long
+    text. The caller then judges the statement as one text.
+    """
+    if len(stmt) > SHELL_SCRIPT_MAX or not SHELL_SCRIPT_CALL.match(stmt):
+        return None
+    if re.search(r"\\[$`]", stmt):
+        return None
+    try:
+        words = shlex.split(stmt)
+    except ValueError:
+        return None
+    if len(words) != 3 or COMPOUND_REDIRECT.search(words[2]):
+        return None
+    # None stands for quotes that do not close.
+    if _unquoted_cuts(stmt, re.compile("[<>|&]")) != []:
+        return None
+    return words[2]
+
+
+def _with_shell_scripts(stmts: list[str]) -> list[list[str]]:
+    """The statements, each `bash -c '…'` replaced by the statements of its script.
+
+    As one text, a `jq` that reads in one statement of the script and a `>` of
+    another statement look like one rewrite. The statements of the script stay in
+    the list of the caller, because the script can write a variable that the
+    caller filled. Each command substitution in the script is a list of its own,
+    as for a command that is typed directly.
+    """
+    own: list[str] = []
+    bodies: list[list[str]] = []
+    for stmt in stmts:
+        script = _shell_script(stmt)
+        if script is None:
+            own.append(stmt)
+            continue
+        text, *substitutions = _executable_units(script)
+        inner, *inner_bodies = _with_shell_scripts(_unquoted_statements(text))
+        own += inner
+        bodies += inner_bodies
+        for unit in substitutions:
+            bodies += _with_shell_scripts(_unquoted_statements(unit))
+    return [own, *bodies]
+
+
 def rewrites_structured(cmd: str) -> bool:
     """True when a statement writes a structured file back through a serializer."""
     if "DATA_TOOLS_REWRITE_OK=1" in cmd:
         return False
-    units = [_unquoted_statements(unit) for unit in _executable_units(cmd)]
+    units = [
+        stmts
+        for unit in _executable_units(cmd)
+        for stmts in _with_shell_scripts(_unquoted_statements(unit))
+    ]
     if any(_writes_back_variable(stmts) for stmts in units):
         return True
     for stmt in (s for stmts in units for s in stmts):
